@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Register | Employee Record System{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <div class="auth-card card shadow-lg border-0">
+    <div class="card-body p-4 p-md-5">
+      <h1 class="auth-title mb-2">Create Account</h1>
+      <p class="text-secondary mb-4">Register to start managing employee data.</p>
+      <form method="POST" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <input type="text" class="form-control" name="name" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" name="email" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" name="password" minlength="6" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" class="form-control" name="confirm_password" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-brand w-100">Register</button>
+      </form>
+      <p class="mt-4 mb-0 text-secondary text-center">
+        Already have an account?
+        <a href="{{ url_for('login') }}" class="link-brand">Login here</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

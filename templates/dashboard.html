@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Employee Record System{% endblock %}
+{% block content %}
+<div class="row g-4 dashboard-wrap">
+  <aside class="col-12 col-lg-3 col-xl-2">
+    <div class="sidebar card border-0 shadow-sm">
+      <div class="card-body">
+        <h2 class="sidebar-title">ERS</h2>
+        <p class="text-secondary small mb-4">Employee Record System</p>
+        <nav class="nav flex-column gap-2">
+          <span class="nav-link active">Dashboard</span>
+          <a class="nav-link" href="{{ url_for('export_csv', q=search_query) }}">Export CSV</a>
+          <a class="nav-link text-danger" href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+      </div>
+    </div>
+  </aside>
+
+  <section class="col-12 col-lg-9 col-xl-10">
+    <div class="content-shell card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+          <div>
+            <h1 class="mb-1">Employee Dashboard</h1>
+            <p class="text-secondary mb-0">Track and manage your workforce efficiently.</p>
+          </div>
+          <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">Add Employee</button>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-4">
+            <div class="stat-card">
+              <p class="stat-label">Total Employees</p>
+              <h3>{{ stats.total_employees }}</h3>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="stat-card">
+              <p class="stat-label">Average Salary</p>
+              <h3>${{ '%.2f'|format(stats.average_salary or 0) }}</h3>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="stat-card">
+              <p class="stat-label">Departments Count</p>
+              <h3>{{ stats.departments_count }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <form method="GET" class="row g-2 mb-4">
+          <div class="col-12 col-md-8">
+            <input type="text" name="q" class="form-control" placeholder="Search by name or department" value="{{ search_query }}" aria-label="Search employees by name or department">
+          </div>
+          <div class="col-6 col-md-2">
+            <button class="btn btn-outline-brand w-100" type="submit">Search</button>
+          </div>
+          <div class="col-6 col-md-2">
+            <a class="btn btn-outline-secondary w-100" href="{{ url_for('dashboard') }}">Reset</a>
+          </div>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table align-middle table-hover custom-table mb-0">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Job Title</th>
+                <th>Salary</th>
+                <th>Date of Joining</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for employee in employees %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <img
+                      src="{{ employee.profile_picture_url if employee.profile_picture_url else 'https://ui-avatars.com/api/?name=' ~ employee.full_name|replace(' ', '+') ~ '&background=1f6feb&color=fff' }}"
+                      alt="{{ employee.full_name }}"
+                      class="avatar"
+                    >
+                    <div>
+                      <div class="fw-semibold">{{ employee.full_name }}</div>
+                      <small class="text-secondary">{{ employee.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ employee.department }}</td>
+                <td>{{ employee.job_title }}</td>
+                <td>${{ '%.2f'|format(employee.salary) }}</td>
+                <td>{{ employee.date_of_joining }}</td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary edit-employee-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editEmployeeModal"
+                    data-employee-id="{{ employee._id }}"
+                    data-full-name="{{ employee.full_name }}"
+                    data-email="{{ employee.email }}"
+                    data-department="{{ employee.department }}"
+                    data-job-title="{{ employee.job_title }}"
+                    data-salary="{{ employee.salary }}"
+                    data-date-of-joining="{{ employee.date_of_joining }}"
+                    data-profile-picture-url="{{ employee.profile_picture_url }}"
+                  >
+                    Edit
+                  </button>
+                  <form action="{{ url_for('delete_employee', employee_id=employee._id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this employee?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-secondary">No employees found.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="addEmployeeForm" method="POST" action="{{ url_for('add_employee') }}" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title">Add Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              <input type="text" class="form-control" name="full_name" required aria-label="Employee full name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" name="email" required aria-label="Employee email">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Department</label>
+              <input type="text" class="form-control" name="department" required aria-label="Employee department">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Job Title</label>
+              <input type="text" class="form-control" name="job_title" required aria-label="Employee job title">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Salary</label>
+              <input type="text" class="form-control" name="salary" required aria-label="Employee salary">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Date of Joining</label>
+              <input type="date" class="form-control" name="date_of_joining" required aria-label="Employee date of joining">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Profile Picture URL (Optional)</label>
+              <input type="url" class="form-control" name="profile_picture_url" aria-label="Employee profile picture URL">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-brand">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editEmployeeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="editEmployeeForm" method="POST" action="#" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              <input type="text" class="form-control" name="full_name" required aria-label="Employee full name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" name="email" required aria-label="Employee email">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Department</label>
+              <input type="text" class="form-control" name="department" required aria-label="Employee department">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Job Title</label>
+              <input type="text" class="form-control" name="job_title" required aria-label="Employee job title">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Salary</label>
+              <input type="text" class="form-control" name="salary" required aria-label="Employee salary">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Date of Joining</label>
+              <input type="date" class="form-control" name="date_of_joining" required aria-label="Employee date of joining">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Profile Picture URL (Optional)</label>
+              <input type="url" class="form-control" name="profile_picture_url" aria-label="Employee profile picture URL">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-brand">Update Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
